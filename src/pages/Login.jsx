@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Mail, Lock, Heart, ArrowRight, UserPlus, LogIn, Globe, Users, ShieldCheck } from 'lucide-react';
+import { Mail, Lock, Heart, ArrowRight, UserPlus, LogIn, Users, ShieldCheck } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
@@ -109,16 +109,6 @@ const Login = () => {
               Sign In <LogIn size={20} />
             </button>
           </form>
-
-          <div className="relative my-8 text-center">
-            <span className="absolute inset-0 flex items-center"><span className="w-full border-t border-border-color"></span></span>
-            <span className="relative px-4 text-xs font-bold text-text-light bg-white">OR CONTINUE WITH</span>
-          </div>
-
-          <div className="flex gap-4">
-            <button className="btn-outline border-border-color flex-1 py-3 text-sm flex items-center justify-center gap-2"><Globe size={18} /> Social Login</button>
-            <button className="btn-outline border-border-color flex-1 py-3 text-sm flex items-center justify-center gap-2">Google</button>
-          </div>
 
           <p className="mt-8 text-center text-sm font-semibold text-text-gray">
             Don't have an account? <Link to="/signup" className="text-primary hover:underline font-bold">Sign up now</Link>
