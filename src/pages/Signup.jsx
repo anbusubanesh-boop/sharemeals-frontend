@@ -56,16 +56,16 @@ const Signup = () => {
             </p>
             
             <div className="flex flex-col gap-4">
-               {[
-                 { icon: <Heart size={20} />, text: 'Over 12k meals saved' },
-                 { icon: <Users size={20} />, text: 'Connected to 500+ NGOs' },
-                 { icon: <ShieldCheck size={20} />, text: 'Secure & Verified Platform' }
-               ].map((item, idx) => (
-                 <div key={idx} className="flex items-center gap-3 font-bold text-sm text-text-gray">
-                   <div className="text-primary">{item.icon}</div>
-                   {item.text}
-                 </div>
-               ))}
+              {[
+                { icon: <Heart size={20} />, text: 'Surplus food saved from waste' },
+                { icon: <Users size={20} />, text: 'Connected to verified local NGOs' },
+                { icon: <ShieldCheck size={20} />, text: 'Secure & Verified Platform' }
+              ].map((item, idx) => (
+                <div key={idx} className="flex items-center gap-3 font-bold text-sm text-text-gray">
+                  <div className="text-primary">{item.icon}</div>
+                  {item.text}
+                </div>
+              ))}
             </div>
           </motion.div>
         </div>

@@ -1,12 +1,35 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Heart, Users, Utensils, ArrowRight, ShieldCheck, Clock, MapPin, Truck } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { API_URL } from '../config';
 
 const Home = () => {
+  const [dbStats, setDbStats] = useState({
+    mealsSaved: 0,
+    activeDonors: 0,
+    activeNGOs: 0,
+    mealsSharedToday: 0
+  });
+
+  useEffect(() => {
+    const fetchStats = async () => {
+      try {
+        const res = await fetch(`${API_URL}/api/stats/summary`);
+        if (res.ok) {
+          const data = await res.json();
+          setDbStats(data);
+        }
+      } catch (err) {
+        console.error('Error fetching summary stats:', err);
+      }
+    };
+    fetchStats();
+  }, []);
+
   const stats = [
-    { label: 'Meals Saved', value: '12,450+', icon: <Utensils size={24} />, color: 'var(--primary)' },
-    { label: 'Active Donors', value: '1,200+', icon: <Users size={24} />, color: '#3498db' },
+    { label: 'Meals Saved', value: dbStats.mealsSaved > 0 ? `${dbStats.mealsSaved.toLocaleString()}+` : '0+', icon: <Utensils size={24} />, color: 'var(--primary)' },
+    { label: 'Active Donors', value: dbStats.activeDonors > 0 ? `${dbStats.activeDonors.toLocaleString()}+` : '0+', icon: <Users size={24} />, color: '#3498db' },
   ];
 
   const steps = [
@@ -27,7 +50,7 @@ const Home = () => {
             className="md:w-1/2"
           >
             <div className="inline-flex items-center gap-2 px-3 py-1 bg-green-50 text-primary border border-green-100 rounded-full text-xs font-bold mb-6">
-              <ShieldCheck size={14} /> TRUSTED BY 500+ NGOs
+              <ShieldCheck size={14} /> TRUSTED BY {dbStats.activeNGOs > 0 ? `${dbStats.activeNGOs} REGISTERED` : 'VERIFIED'} NGOs
             </div>
             <h1 className="text-5xl md:text-7xl font-extrabold leading-tight mb-6">
               Save <span className="text-primary">Food</span>, <br />
@@ -67,7 +90,7 @@ const Home = () => {
                 </div>
                 <div>
                   <p className="text-sm font-bold opacity-70">Meals Shared Today</p>
-                  <p className="text-2xl font-black">250+</p>
+                  <p className="text-2xl font-black">{dbStats.mealsSharedToday}</p>
                 </div>
               </div>
             </div>

@@ -257,13 +257,47 @@ const LiveMap = () => {
             distance: dist
           };
         });
-        
-        points.push(
-          { id: 'ngo1', type: 'ngo', position: [userPos[0] + 0.02, userPos[1] + 0.03], title: 'Happy Meals NGO', donorName: 'Volunteer Base', status: 'Collecting', distance: getDistance(userPos[0], userPos[1], userPos[0]+0.02, userPos[1]+0.03).toFixed(1), location: 'City Center' },
-          { id: 'ngo2', type: 'ngo', position: [userPos[0] - 0.04, userPos[1] - 0.02], title: 'Feeding Hands NGO', donorName: 'Volunteer Base', status: 'Collecting', distance: getDistance(userPos[0], userPos[1], userPos[0]-0.04, userPos[1]-0.02).toFixed(1), location: 'North District' }
-        );
+        // Fetch and geocode real registered NGOs
+        let ngoPoints = [];
+        try {
+          const ngoRes = await fetch(`${API_URL}/api/ngos`);
+          if (ngoRes.ok) {
+            const ngoList = await ngoRes.json();
+            ngoPoints = await Promise.all(ngoList.map(async (ngo, index) => {
+              // Default fallback: offset from userPos to separate them
+              let pos = [
+                userPos[0] + (Math.sin(index + 1) * 0.03), 
+                userPos[1] + (Math.cos(index + 1) * 0.03)
+              ];
+              if (ngo.location) {
+                try {
+                  const geoRes = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(ngo.location)}&limit=1`);
+                  const geoData = await geoRes.json();
+                  if (geoData && geoData.length > 0) {
+                    pos = [parseFloat(geoData[0].lat), parseFloat(geoData[0].lon)];
+                  }
+                } catch (geoErr) {
+                  console.warn(`Geocoding failed for NGO ${ngo.firstName} at ${ngo.location}:`, geoErr);
+                }
+              }
+              const dist = getDistance(userPos[0], userPos[1], pos[0], pos[1]).toFixed(1);
+              return {
+                id: ngo._id,
+                type: 'ngo',
+                position: pos,
+                title: `${ngo.firstName} ${ngo.lastName}`,
+                donorName: 'NGO Partner',
+                status: 'Active',
+                distance: dist,
+                location: ngo.location || 'Local NGO'
+              };
+            }));
+          }
+        } catch (ngoErr) {
+          console.error('Failed to fetch NGOs:', ngoErr);
+        }
 
-        setMapPoints(points);
+        setMapPoints([...points, ...ngoPoints]);
       } catch (err) {
         console.error(err);
       }

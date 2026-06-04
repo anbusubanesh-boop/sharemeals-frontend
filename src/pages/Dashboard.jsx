@@ -111,10 +111,10 @@ const Dashboard = () => {
   };
 
   const statsCards = [
-    { title: 'Total Donations', value: '12', icon: <Heart />, color: '#2ecc71', trend: '+2 this week' },
-    { title: 'Requests Made', value: requests.length, icon: <ShoppingBag />, color: '#3498db', trend: 'Active' },
-    { title: 'Impact Points', value: '1,240', icon: <TrendingUp />, color: '#9b59b6', trend: 'Silver Tier' },
-    { title: 'Community', value: 'NGO Partner', icon: <Users />, color: '#f1c40f', trend: 'Verified' },
+    { title: 'Total Donations', value: donations.length, icon: <Heart />, color: '#2ecc71', trend: `Active: ${donations.filter(d => d.status !== 'completed').length}` },
+    { title: 'Requests Made', value: requests.length, icon: <ShoppingBag />, color: '#3498db', trend: `Active: ${requests.filter(r => r.status !== 'completed').length}` },
+    { title: 'Impact Points', value: (donations.length * 100 + requests.length * 50).toLocaleString(), icon: <TrendingUp />, color: '#9b59b6', trend: (donations.length + requests.length) >= 5 ? 'Silver Tier' : 'Bronze Tier' },
+    { title: 'Community Role', value: role === 'ngo' ? 'NGO Partner' : 'Donor', icon: <Users />, color: '#f1c40f', trend: 'Verified' },
   ];
 
   return (
