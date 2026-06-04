@@ -23,8 +23,14 @@ const Navbar = () => {
     { name: 'About', path: '/about' },
   ];
 
+  if (currentUser) {
+    navLinks.splice(1, 0, { name: 'Dashboard', path: '/dashboard', icon: <PieChart size={18} /> });
+  }
+
   if (currentUser?.role === 'volunteer' || currentUser?.role === 'ngo') {
-    navLinks.splice(3, 0, { name: 'My Tasks', path: '/tasks', icon: <Package size={18} /> });
+    // Offset by 1 if Dashboard is added
+    const index = currentUser ? 4 : 3;
+    navLinks.splice(index, 0, { name: 'My Tasks', path: '/tasks', icon: <Package size={18} /> });
   }
 
   return (

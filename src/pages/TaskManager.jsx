@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Package, MapPin, CheckCircle2, ChevronRight, Loader2, Navigation, Clock } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import toast from 'react-hot-toast';
 import { API_URL } from '../config';
 
 const TaskManager = () => {
   const { currentUser, socket } = useAuth();
+  const navigate = useNavigate();
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [confirmDeliveryId, setConfirmDeliveryId] = useState(null);
@@ -147,7 +149,10 @@ const TaskManager = () => {
                       <CheckCircle2 size={16} /> Mark Delivered
                     </button>
                   )}
-                  <button className="flex-1 md:w-full py-3 rounded-xl border-2 border-border-color text-text-gray font-bold text-sm hover:border-primary transition-all">
+                  <button 
+                    onClick={() => navigate(`/donations/${task._id}`)}
+                    className="flex-1 md:w-full py-3 rounded-xl border-2 border-border-color text-text-gray font-bold text-sm hover:border-primary transition-all"
+                  >
                     View Details
                   </button>
                 </div>

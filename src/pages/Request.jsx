@@ -24,6 +24,8 @@ const Request = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showDeliveredHistory, setShowDeliveredHistory] = useState(false);
   const [showAvailableHistory, setShowAvailableHistory] = useState(false);
+  const [confirmReceivedId, setConfirmReceivedId] = useState(null);
+  const [receivedMessage, setReceivedMessage] = useState('I have received the food. Thank you!');
   const [requestForm, setRequestForm] = useState({
     deliveryLocation: '',
     contactNumber: '',
@@ -193,6 +195,26 @@ const Request = () => {
     }
   };
 
+  const handleReceived = async (id, customMessage = '') => {
+    try {
+      const bodyData = customMessage ? { message: customMessage } : {};
+      const res = await fetch(`${API_URL}/api/donations/${id}/received`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(bodyData)
+      });
+      if (res.ok) {
+        toast.success('🙏 Thank you for confirming receipt! We hope the food was helpful.');
+        await fetchDonations();
+        setConfirmReceivedId(null);
+      }
+    } catch (err) {
+      toast.error('Failed to update status. Please try again.');
+    }
+  };
+
   const handleDeleteDonation = async (id) => {
     if (!window.confirm('Are you sure you want to delete this donation?')) return;
     try {
@@ -217,7 +239,9 @@ const Request = () => {
     const status = (d.status || '').toLowerCase();
     // Exclude truly available items — only show ones the user is involved in
     if (status === 'available') return false;
-    const isMine = d.recipient === currentUser?._id || d.courier?._id === currentUser?._id;
+    const recipientId = d.recipient && typeof d.recipient === 'object' ? d.recipient._id : d.recipient;
+    const courierId = d.courier && typeof d.courier === 'object' ? d.courier._id : d.courier;
+    const isMine = recipientId === currentUser?._id || courierId === currentUser?._id;
     return isMine;
   });
 
@@ -311,7 +335,7 @@ const Request = () => {
                       <p className="text-primary font-bold text-sm">Live status of food you are collecting or requested a volunteer for</p>
                     </div>
                   </div>
-                  {myActiveItems.some(i => ['delivered','completed'].includes((i.status||'').toLowerCase())) && (
+                  {myActiveItems.some(i => (i.status||'').toLowerCase() === 'completed') && (
                     <button
                       onClick={() => setShowDeliveredHistory(prev => !prev)}
                       className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black border-2 transition-all ${
@@ -331,10 +355,10 @@ const Request = () => {
                     .filter(item => {
                       const s = (item.status || '').toLowerCase();
                       if (showDeliveredHistory) return true;
-                      return s !== 'delivered' && s !== 'completed';
+                      return s !== 'completed';
                     })
                     .map(item => {
-                    const isDone = ['delivered','completed'].includes((item.status||'').toLowerCase());
+                    const isDone = (item.status || '').toLowerCase() === 'completed';
                     return (
                     <motion.div
                       key={item._id}
@@ -345,7 +369,7 @@ const Request = () => {
                       }`}
                     >
                       <div className={`absolute top-0 right-0 px-6 py-2 rounded-bl-3xl font-black text-xs uppercase tracking-widest shadow-md text-white ${
-                        isDone ? 'bg-gray-400' : 'bg-primary'
+                        isDone ? 'bg-gray-400' : item.status === 'delivered' ? 'bg-green-500' : 'bg-primary'
                       }`}>
                         {item.status.replace(/_/g, ' ')}
                       </div>
@@ -395,12 +419,27 @@ const Request = () => {
                               </div>
                             </div>
                           )}
+                          {item.donor && typeof item.donor === 'object' && (
+                            <div className="flex items-start gap-3 text-sm font-semibold pt-3 border-t border-border-color">
+                              <Phone size={18} className="text-primary mt-0.5 shrink-0" />
+                              <div>
+                                <span className="text-xs font-bold text-text-light block uppercase">Donor Contact</span>
+                                {item.donor.firstName} {item.donor.lastName} (<a href={`tel:${item.donor.phoneNumber}`} className="text-primary hover:underline">{item.donor.phoneNumber || 'No phone number'}</a>)
+                              </div>
+                            </div>
+                          )}
                         </div>
                       </div>
                       <div className="flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center pt-4 border-t border-border-color text-xs font-bold text-text-gray">
                         <span>Courier: {item.courier ? `${item.courier.firstName} ${item.courier.lastName}` : 'Waiting for Volunteer'}</span>
                         <div className="flex gap-2 w-full sm:w-auto mt-2 sm:mt-0">
-                          {!isDone && (
+                          <button 
+                            onClick={() => navigate(`/donations/${item._id}`)}
+                            className="flex items-center gap-1.5 px-3 py-2 border-2 border-border-color text-text-gray rounded-xl font-black text-xs hover:border-primary transition-all active:scale-95 cursor-pointer"
+                          >
+                            View Details
+                          </button>
+                          {item.status !== 'completed' && item.status !== 'delivered' && (
                             <button
                               onClick={() => handleCancelRequest(item._id)}
                               className="flex items-center gap-1.5 px-3 py-2 bg-red-100 hover:bg-red-200 text-red-600 rounded-xl font-black text-xs transition-all active:scale-95 cursor-pointer"
@@ -408,15 +447,28 @@ const Request = () => {
                               <Trash2 size={14} /> Cancel Request
                             </button>
                           )}
-                          {isDone ? (
+                          {item.status === 'completed' ? (
                             <span className="text-green-600 flex items-center gap-1 font-black"><CheckCircle2 size={14} /> Completed</span>
                           ) : (
-                            <button 
-                              onClick={() => navigate('/map', { state: { trackingDonation: item } })}
-                              className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-xl font-black text-xs shadow-lg hover:bg-primary/90 transition-all active:scale-95 cursor-pointer"
-                            >
-                              <Clock size={14} className="animate-spin" /> Live Tracking Active
-                            </button>
+                            <>
+                              {(item.status === 'delivered' || item.status === 'picked_up') && 
+                               ((item.recipient && typeof item.recipient === 'object' ? item.recipient._id : item.recipient) === currentUser?._id) && (
+                                <button 
+                                  onClick={() => setConfirmReceivedId(item._id)}
+                                  className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white hover:bg-green-700 rounded-xl font-black text-xs shadow-lg transition-all active:scale-95 cursor-pointer"
+                                >
+                                  <CheckCircle2 size={14} /> Confirm Receipt
+                                </button>
+                              )}
+                              {item.status !== 'delivered' && (
+                                <button 
+                                  onClick={() => navigate('/map', { state: { trackingDonation: item } })}
+                                  className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-xl font-black text-xs shadow-lg hover:bg-primary/90 transition-all active:scale-95 cursor-pointer"
+                                >
+                                  <Clock size={14} className="animate-spin" /> Live Tracking Active
+                                </button>
+                              )}
+                            </>
                           )}
                         </div>
                       </div>
@@ -498,33 +550,47 @@ const Request = () => {
                               <AlertCircle size={14} className="text-danger" /> Expires at: {item.spoilTime}
                             </div>
                           )}
-                        </div>
-                        <div className="mt-auto flex gap-2">
-                          {item.donor === currentUser?._id ? (
-                            <button 
-                              onClick={() => handleDeleteDonation(item._id)}
-                              className="w-full py-3 bg-red-50 hover:bg-red-100 text-red-600 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2"
-                            >
-                              <Trash2 size={16} /> Delete Donation
-                            </button>
-                          ) : (
-                            <>
-                              <button 
-                                disabled={!isAvailable}
-                                onClick={() => { setIsSelfPickup(true); setRequestingDonation(item); setRequestForm({ deliveryLocation: 'Self Pickup', contactNumber: '', latitude: userPos?.lat || null, longitude: userPos?.lng || null }); }}
-                                className={`flex-1 py-3 border-2 rounded-xl font-bold text-sm transition-all ${isAvailable ? 'border-primary text-primary hover:bg-primary/5' : 'border-gray-200 text-gray-400 cursor-not-allowed'}`}
-                              >
-                                I'll Collect
-                              </button>
-                              <button 
-                                disabled={!isAvailable}
-                                onClick={() => { setIsSelfPickup(false); setRequestingDonation(item); setRequestForm({ deliveryLocation: '', contactNumber: '', latitude: userPos?.lat || null, longitude: userPos?.lng || null }); }}
-                                className={`flex-1 py-3 rounded-xl font-bold text-sm transition-all ${isAvailable ? 'bg-primary text-white hover:opacity-90' : 'bg-gray-200 text-gray-400 cursor-not-allowed'}`}
-                              >
-                                Need Volunteer
-                              </button>
-                            </>
+                          {item.donor && typeof item.donor === 'object' && (
+                            <div className="flex items-center gap-2 text-xs font-bold text-text-gray">
+                              <Phone size={14} className="text-primary" /> Donor: {item.donor.firstName} {item.donor.lastName} (<a href={`tel:${item.donor.phoneNumber}`} className="text-primary hover:underline">{item.donor.phoneNumber || 'No phone'}</a>)
+                            </div>
                           )}
+                        </div>
+                        <div className="mt-auto flex flex-col gap-2 w-full">
+                          <button
+                            onClick={() => navigate(`/donations/${item._id}`)}
+                            className="w-full py-2.5 border-2 border-border-color text-text-gray hover:border-primary rounded-xl font-bold text-xs transition-all cursor-pointer text-center flex items-center justify-center gap-1.5"
+                          >
+                            View Details
+                          </button>
+                          
+                          <div className="flex gap-2">
+                            {(item.donor && typeof item.donor === 'object' ? item.donor._id : item.donor) === currentUser?._id ? (
+                              <button 
+                                onClick={() => handleDeleteDonation(item._id)}
+                                className="w-full py-3 bg-red-50 hover:bg-red-100 text-red-600 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
+                              >
+                                <Trash2 size={16} /> Delete Donation
+                              </button>
+                            ) : (
+                              <>
+                                <button 
+                                  disabled={!isAvailable}
+                                  onClick={() => { setIsSelfPickup(true); setRequestingDonation(item); setRequestForm({ deliveryLocation: 'Self Pickup', contactNumber: '', latitude: userPos?.lat || null, longitude: userPos?.lng || null }); }}
+                                  className={`flex-1 py-3 border-2 rounded-xl font-bold text-sm transition-all cursor-pointer ${isAvailable ? 'border-primary text-primary hover:bg-primary/5' : 'border-gray-200 text-gray-400 cursor-not-allowed'}`}
+                                >
+                                  I'll Collect
+                                </button>
+                                <button 
+                                  disabled={!isAvailable}
+                                  onClick={() => { setIsSelfPickup(false); setRequestingDonation(item); setRequestForm({ deliveryLocation: '', contactNumber: '', latitude: userPos?.lat || null, longitude: userPos?.lng || null }); }}
+                                  className={`flex-1 py-3 rounded-xl font-bold text-sm transition-all cursor-pointer ${isAvailable ? 'bg-primary text-white hover:opacity-90' : 'bg-gray-200 text-gray-400 cursor-not-allowed'}`}
+                                >
+                                  Need Volunteer
+                                </button>
+                              </>
+                            )}
+                          </div>
                         </div>
                       </div>
                     </motion.div>
@@ -564,6 +630,30 @@ const Request = () => {
                   <button type="submit" disabled={isSubmitting} className="flex-[2] py-4 bg-primary text-white rounded-xl font-bold disabled:opacity-50">{isSubmitting ? 'Processing...' : 'Confirm'}</button>
                 </div>
               </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+      {/* Received Confirmation Modal */}
+      <AnimatePresence>
+        {confirmReceivedId && (
+          <div className="fixed inset-0 z-[2000] flex items-center justify-center p-4">
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-text-dark/60 backdrop-blur-sm" onClick={() => setConfirmReceivedId(null)} />
+            <motion.div initial={{ scale: 0.9, opacity: 0, y: 20 }} animate={{ scale: 1, opacity: 1, y: 0 }} exit={{ scale: 0.9, opacity: 0, y: 20 }} className="glass-card bg-white w-full max-w-md p-8 relative z-10 shadow-2xl">
+              <h2 className="text-2xl font-black mb-4 flex items-center gap-3">
+                <CheckCircle2 className="text-primary" /> Confirm Receipt
+              </h2>
+              <p className="text-text-gray font-semibold mb-4">Send a thank you message to the donor.</p>
+              <textarea
+                className="w-full px-4 py-3 rounded-xl bg-bg-light border outline-none focus:border-primary mb-6 min-h-[100px] font-semibold"
+                value={receivedMessage}
+                onChange={(e) => setReceivedMessage(e.target.value)}
+                placeholder="e.g., I have received the food."
+              />
+              <div className="flex gap-4">
+                <button onClick={() => setConfirmReceivedId(null)} className="flex-1 py-4 border-2 border-border-color rounded-xl font-bold text-text-gray">Cancel</button>
+                <button onClick={() => handleReceived(confirmReceivedId, receivedMessage)} className="flex-[2] py-4 bg-primary text-white rounded-xl font-bold">Send & Confirm</button>
+              </div>
             </motion.div>
           </div>
         )}

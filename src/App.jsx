@@ -10,6 +10,7 @@ import Dashboard from './pages/Dashboard';
 import LiveMap from './pages/LiveMap';
 import About from './pages/About';
 import TaskManager from './pages/TaskManager';
+import DonationDetails from './pages/DonationDetails';
 import ProtectedRoute from './components/ProtectedRoute';
 import NotificationPrompt from './components/NotificationPrompt';
 import { Toaster } from 'react-hot-toast';
@@ -39,6 +40,7 @@ function App() {
             <Route path="/request" element={<ProtectedRoute><Request /></ProtectedRoute>} />
             <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
             <Route path="/tasks" element={<ProtectedRoute><TaskManager /></ProtectedRoute>} />
+            <Route path="/donations/:id" element={<ProtectedRoute><DonationDetails /></ProtectedRoute>} />
             <Route path="/map" element={<LiveMap />} />
             <Route path="/about" element={<About />} />
           </Routes>

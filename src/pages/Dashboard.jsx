@@ -2,10 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { LayoutDashboard, PieChart, TrendingUp, History, Users, RefreshCw, AlertCircle, ShoppingBag, Heart, ChevronRight, Package, Truck, CheckCircle2, MapPin, Clock, Trash2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { API_URL } from '../config';
 
 const Dashboard = () => {
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('overview');
   const [requests, setRequests] = useState([]);
   const [donations, setDonations] = useState([]);
@@ -192,14 +194,14 @@ const Dashboard = () => {
 
                 {loading ? (
                   <div className="flex justify-center py-10"><Loader2 className="animate-spin text-primary" size={40} /></div>
-                ) : requests.length === 0 ? (
+                ) : requests.filter(req => req.status !== 'completed').length === 0 ? (
                   <div className="text-center py-20 bg-white rounded-3xl border-2 border-dashed border-border-color">
                     <ShoppingBag size={48} className="mx-auto text-text-light mb-4" />
                     <p className="text-text-gray font-bold">You haven't requested any food items yet.</p>
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 gap-4">
-                    {requests.map(req => (
+                    {requests.filter(req => req.status !== 'completed').map(req => (
                       <motion.div 
                         key={req._id}
                         initial={{ opacity: 0, x: -20 }}
@@ -225,6 +227,12 @@ const Dashboard = () => {
                         </div>
 
                         <div className="flex flex-col sm:flex-row gap-2 w-full md:w-auto">
+                          <button 
+                            onClick={() => navigate(`/donations/${req._id}`)}
+                            className="flex-1 md:w-32 py-3 border-2 border-border-color text-text-gray hover:border-primary rounded-xl font-bold transition-all text-xs cursor-pointer"
+                          >
+                            View Details
+                          </button>
                           {(req.status === 'delivered' || req.status === 'picked_up') ? (
                             <button 
                               onClick={() => setConfirmReceivedId(req._id)}
@@ -312,12 +320,20 @@ const Dashboard = () => {
                           <span className="text-xs font-bold text-text-gray">
                             Status: <span className="capitalize text-primary">{don.status.replace(/_/g, ' ')}</span>
                           </span>
-                          <button
-                            onClick={() => handleDeleteDonation(don._id)}
-                            className="px-4 py-2 bg-red-50 hover:bg-red-100 text-red-600 rounded-xl font-bold transition-all flex items-center gap-1.5 text-xs"
-                          >
-                            <Trash2 size={14} /> Delete Donation
-                          </button>
+                          <div className="flex gap-2">
+                            <button
+                              onClick={() => navigate(`/donations/${don._id}`)}
+                              className="px-4 py-2 border-2 border-border-color text-text-gray hover:border-primary rounded-xl font-bold transition-all text-xs cursor-pointer"
+                            >
+                              View Details
+                            </button>
+                            <button
+                              onClick={() => handleDeleteDonation(don._id)}
+                              className="px-4 py-2 bg-red-50 hover:bg-red-100 text-red-600 rounded-xl font-bold transition-all flex items-center gap-1.5 text-xs"
+                            >
+                              <Trash2 size={14} /> Delete Donation
+                            </button>
+                          </div>
                         </div>
                       </motion.div>
                     ))}
@@ -327,9 +343,97 @@ const Dashboard = () => {
             )}
 
             {activeTab === 'history' && (
-              <div className="text-center py-20 bg-white rounded-3xl border-2 border-dashed border-border-color">
-                <History size={48} className="mx-auto text-text-light mb-4" />
-                <p className="text-text-gray font-bold">Past activity will appear here once you complete a cycle.</p>
+              <div className="space-y-6">
+                <h2 className="text-2xl font-black mb-6 font-primary">Activity History</h2>
+                
+                {loading ? (
+                  <div className="flex justify-center py-10"><Loader2 className="animate-spin text-primary" size={40} /></div>
+                ) : (requests.filter(r => r.status === 'completed').length === 0 && donations.filter(d => d.status === 'completed').length === 0) ? (
+                  <div className="text-center py-20 bg-white rounded-3xl border-2 border-dashed border-border-color">
+                    <History size={48} className="mx-auto text-text-light mb-4" />
+                    <p className="text-text-gray font-bold">Past activity will appear here once you complete a cycle.</p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 gap-6">
+                    {/* Completed Requests */}
+                    {requests.filter(r => r.status === 'completed').map(req => (
+                      <motion.div 
+                        key={req._id}
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="glass-card p-6 border-none bg-white flex flex-col md:flex-row justify-between items-center gap-6 opacity-85"
+                      >
+                        <div className="flex items-center gap-6 w-full">
+                          <div className="p-4 rounded-2xl bg-green-50 text-green-600">
+                            <CheckCircle2 size={32} />
+                          </div>
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2 mb-1">
+                              <h4 className="font-bold text-lg">{req.description || 'Food Item'}</h4>
+                              <span className="text-[10px] font-black px-2 py-0.5 rounded uppercase bg-green-100 text-green-700">
+                                Completed Request
+                              </span>
+                            </div>
+                            <div className="flex flex-wrap gap-4 text-xs text-text-gray font-semibold">
+                              <div className="flex items-center gap-1"><MapPin size={14} /> {req.location}</div>
+                              <div className="flex items-center gap-1"><Package size={14} /> {req.quantity}</div>
+                            </div>
+                          </div>
+                        </div>
+                        <div className="flex flex-col items-end gap-2 text-right">
+                          <button
+                            onClick={() => navigate(`/donations/${req._id}`)}
+                            className="px-3 py-1.5 border-2 border-border-color text-text-gray hover:border-primary rounded-xl font-bold text-xs transition-all cursor-pointer"
+                          >
+                            View Details
+                          </button>
+                          <span className="text-xs font-bold text-text-light">
+                            Received on {new Date(req.createdAt).toLocaleDateString()}
+                          </span>
+                        </div>
+                      </motion.div>
+                    ))}
+
+                    {/* Completed Donations */}
+                    {donations.filter(d => d.status === 'completed').map(don => (
+                      <motion.div 
+                        key={don._id}
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="glass-card p-6 border-none bg-white flex flex-col md:flex-row justify-between items-center gap-6 opacity-85"
+                      >
+                        <div className="flex items-center gap-6 w-full">
+                          <div className="p-4 rounded-2xl bg-primary/10 text-primary">
+                            <Heart size={32} />
+                          </div>
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2 mb-1">
+                              <h4 className="font-bold text-lg">{don.description || 'Food Item'}</h4>
+                              <span className="text-[10px] font-black px-2 py-0.5 rounded uppercase bg-primary/10 text-primary">
+                                Completed Donation
+                              </span>
+                            </div>
+                            <div className="flex flex-wrap gap-4 text-xs text-text-gray font-semibold">
+                              <div className="flex items-center gap-1"><MapPin size={14} /> {don.location}</div>
+                              <div className="flex items-center gap-1"><Package size={14} /> {don.quantity}</div>
+                            </div>
+                          </div>
+                        </div>
+                        <div className="flex flex-col items-end gap-2 text-right">
+                          <button
+                            onClick={() => navigate(`/donations/${don._id}`)}
+                            className="px-3 py-1.5 border-2 border-border-color text-text-gray hover:border-primary rounded-xl font-bold text-xs transition-all cursor-pointer"
+                          >
+                            View Details
+                          </button>
+                          <span className="text-xs font-bold text-text-light">
+                            Donated on {new Date(don.createdAt).toLocaleDateString()}
+                          </span>
+                        </div>
+                      </motion.div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </div>
